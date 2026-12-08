@@ -1,14 +1,20 @@
-// Pump.fun 6H Paper Bot Sprint entry: a selective launch sniper with a rug filter.
-// Run by the grader as `node /bot/main.ts`; the strategy lives in strategy.ts, the
-// protocol in the vendored SDK shim (vendor/makefun-bot.ts, a byte-identical copy of
-// the kit's sdk/ts file). The entrypoint is thin on purpose: every decision lives in
-// the strategy, so the transcript that built it and the code it runs stay one story.
+// Entrypoint for the pump.fun 6h paper sprint bot.
+//
+// The harness speaks agent-fun/replay/v2 over stdin and stdout, and the
+// vendored shim owns that wire: it reads each batch, keeps the account,
+// curves and pending orders current, and writes back exactly one reply per
+// batch. This file only hands the shim the strategy that decides the orders.
+//
+// Run it the way the grader does: `node main.ts` on Node 22.18 or later.
+// Diagnostics go to stderr; stdout carries replies only.
 
 import { runBot } from './vendor/makefun-bot.ts';
-import { createStrategy, DEFAULT_PARAMS } from './strategy.ts';
+import { LaunchSniper } from './strategy.ts';
 
-const strategy = createStrategy(DEFAULT_PARAMS);
+const sniper = new LaunchSniper();
 
 await runBot({
-  onBatch: (state, batch) => strategy.onBatch(state, batch),
+  onBatch(state, batch) {
+    return sniper.onBatch(state, batch);
+  },
 });
